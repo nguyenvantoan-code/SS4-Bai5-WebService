@@ -1,53 +1,157 @@
-Phần 1 – Phân tích lỗi
+Phần 1 – Thiết kế API Spec
+HTTP Method	Endpoint URL	Mô tả	Request Body / Param	Response
+GET	/api/v1/trips	Lấy danh sách tất cả chuyến xe	Không có	Danh sách chuyến xe
+GET	/api/v1/trips/{tripId}	Lấy chi tiết chuyến xe theo ID	tripId (@PathVariable)	Thông tin 1 chuyến xe
+GET	/api/v1/trips/search?from=HaNoi&to=HCM	Tìm chuyến xe theo tuyến đường	from, to (@RequestParam)	Danh sách chuyến phù hợp
+POST	/api/v1/bookings	Đặt vé mới	JSON thông tin vé	Vé đã tạo
+DELETE	/api/v1/bookings/{bookingId}	Hủy vé theo ID	bookingId (@PathVariable)	Thông báo hủy vé
+PUT	/api/v1/bookings/{bookingId}	Cập nhật thông tin hành khách	bookingId + JSON mới	Vé sau cập nhật
+Chi tiết Request/Response
+1. Lấy danh sách chuyến xe
+   Request
+   GET /api/v1/trips
+   Response
+   [
+   {
+   "tripId": "T001",
+   "from": "Ha Noi",
+   "to": "TP.HCM",
+   "price": 500000
+   }
+   ]
+2. Lấy chi tiết chuyến xe
+   Request
+   GET /api/v1/trips/T001
+   Response
+   {
+   "tripId": "T001",
+   "from": "Ha Noi",
+   "to": "TP.HCM",
+   "price": 500000
+   }
+3. Tìm chuyến xe theo tuyến
+   Request
+   GET /api/v1/trips/search?from=HaNoi&to=HCM
+   Response
+   [
+   {
+   "tripId": "T001",
+   "from": "Ha Noi",
+   "to": "TP.HCM"
+   }
+   ]
+4. Đặt vé mới
+   Request
+   POST /api/v1/bookings
+   Body
+   {
+   "tripId": "T001",
+   "passengerName": "Nguyen Van A",
+   "phone": "0901234567"
+   }
+   Response
+   {
+   "bookingId": "B001",
+   "tripId": "T001",
+   "passengerName": "Nguyen Van A",
+   "phone": "0901234567",
+   "status": "BOOKED"
+   }
+5. Hủy vé
+   Request
+   DELETE /api/v1/bookings/B001
+   Response
+   {
+   "message": "Booking cancelled successfully"
+   }
+6. Cập nhật thông tin hành khách
+   Request
+   PUT /api/v1/bookings/B001
+   Body
+   {
+   "passengerName": "Tran Van B",
+   "phone": "0988888888"
+   }
+   Response
+   {
+   "bookingId": "B001",
+   "passengerName": "Tran Van B",
+   "phone": "0988888888"
+   }
+   Phần 2 – Giải thích quyết định thiết kế
+1. Vì sao dùng GET cho lấy dữ liệu?
 
-Junior dev viết:
+Các API:
 
-@PostMapping("/products/{productId}")
+GET /trips
+GET /trips/{id}
+GET /trips/search
 
-public Product updateProduct(
-@PathVariable String productId,
-@RequestBody Product p) { ... }
-Lỗi 1 — Sai HTTP Method
+đều chỉ đọc dữ liệu:
 
-Đang cập nhật dữ liệu nhưng lại dùng:
+không tạo mới
+không sửa
+không xóa
 
-@PostMapping
+=> dùng GET đúng chuẩn REST.
 
-Trong RESTful API:
+2. Vì sao dùng POST cho đặt vé?
+   POST /bookings
 
-POST → tạo mới resource
-PUT → cập nhật toàn bộ resource
+vì:
 
-Vì đây là update sản phẩm nên phải dùng:
+đang tạo booking mới
+server tự sinh bookingId
+mỗi request tạo resource mới
 
-@PutMapping
-Lỗi 2 — Sai ngữ nghĩa RESTful
+=> đúng semantic của POST.
 
-Endpoint:
+3. Vì sao dùng DELETE cho hủy vé?
+   DELETE /bookings/{bookingId}
 
-/products/{productId}
+vì:
 
-đại diện cho một sản phẩm đã tồn tại.
+thao tác xóa resource
+URL đại diện cho booking cụ thể
 
-Hành động trên resource có sẵn:
+=> DELETE là method RESTful chuẩn.
 
-PUT /products/{id}
+4. Vì sao dùng PUT cho cập nhật thông tin?
+   PUT /bookings/{bookingId}
 
-mới đúng chuẩn REST.
+vì:
 
-Nếu dùng POST:
+cập nhật thông tin booking đã tồn tại
+thay đổi dữ liệu passenger
 
-POST /products/{id}
+PUT phù hợp cho update toàn bộ dữ liệu.
 
-sẽ gây hiểu nhầm:
+Endpoint phân vân nhất
+PUT hay PATCH?
 
-đang tạo mới?
-hay update?
-không đúng semantic HTTP.
-Bonus lỗi tiềm ẩn
+Có thể phân vân giữa:
 
-Nếu không kiểm tra productId tồn tại:
+PUT /bookings/{id}
 
-update sẽ lỗi logic
-có thể tạo dữ liệu sai
-hoặc update object không tồn tại
+và
+
+PATCH /bookings/{id}
+Lý do cuối cùng chọn PUT
+
+Vì đề bài yêu cầu:
+
+cập nhật thông tin hành khách
+
+và bài học đang tập trung CRUD cơ bản REST API.
+
+PUT dễ hiểu hơn cho beginner
+phổ biến trong CRUD cơ bản
+dùng khi gửi lại đầy đủ dữ liệu cần cập nhật
+RESTful Design Principles đã áp dụng
+Nguyên tắc	Áp dụng
+Resource-based URL	/trips, /bookings
+Dùng đúng HTTP Method	GET, POST, PUT, DELETE
+Versioning	/api/v1
+PathVariable cho ID	/trips/{tripId}
+RequestParam cho filter/search	?from=&to=
+JSON Response	Tất cả API trả JSON
