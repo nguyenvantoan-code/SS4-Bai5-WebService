@@ -1,63 +1,53 @@
-Phần 1 – Lý thuyết
-So sánh @PathVariable và @RequestParam
-Tiêu chí	@PathVariable	@RequestParam
-Vị trí trên URL	Nằm trong path URL	Nằm sau dấu ?
-Mục đích	Định danh tài nguyên cụ thể	Lọc, tìm kiếm, phân trang
-Bắt buộc	Thường bắt buộc	Có thể optional
-RESTful	Rất RESTful	Dùng cho query/filter
-Ví dụ	/movies/M001	/movies?genre=Sci-Fi
-Tình huống nào dùng gì?
-Tình huống A — Xem chi tiết phim
-GET /api/v1/movies/M001
+Phần 1 – Phân tích lỗi
 
-✅ Dùng @PathVariable
+Junior dev viết:
 
-Vì:
+@PostMapping("/products/{productId}")
 
-M001 là ID định danh duy nhất của tài nguyên Movie
-URL đang chỉ đến một resource cụ thể
+public Product updateProduct(
+@PathVariable String productId,
+@RequestBody Product p) { ... }
+Lỗi 1 — Sai HTTP Method
 
-Ví dụ:
+Đang cập nhật dữ liệu nhưng lại dùng:
 
-@GetMapping("/movies/{movieId}")
-Tình huống B — Lọc theo thể loại
-GET /api/v1/movies?genre=Sci-Fi
+@PostMapping
 
-✅ Dùng @RequestParam
+Trong RESTful API:
 
-Vì:
+POST → tạo mới resource
+PUT → cập nhật toàn bộ resource
 
-genre là điều kiện lọc
-Không đại diện cho tài nguyên duy nhất
-Có thể có nhiều phim cùng genre
+Vì đây là update sản phẩm nên phải dùng:
 
-Ví dụ:
+@PutMapping
+Lỗi 2 — Sai ngữ nghĩa RESTful
 
-@GetMapping("/movies")
-Vì sao không nên hoán đổi?
-❌ Không nên dùng @RequestParam cho ID tài nguyên
+Endpoint:
 
-Ví dụ:
+/products/{productId}
 
-/movies?id=M001
+đại diện cho một sản phẩm đã tồn tại.
 
-Vẫn chạy được nhưng kém RESTful hơn:
+Hành động trên resource có sẵn:
 
-ID tài nguyên nên nằm trong path
-URL không biểu diễn rõ resource
-❌ Không nên dùng @PathVariable cho filter
+PUT /products/{id}
 
-Ví dụ:
+mới đúng chuẩn REST.
 
-/movies/Sci-Fi
+Nếu dùng POST:
 
-Gây mơ hồ:
+POST /products/{id}
 
-Đây là movieId?
-Hay genre?
-Khó mở rộng thêm nhiều điều kiện lọc
-Thiết kế RESTful chuẩn
-Xem chi tiết
-GET /api/v1/movies/M001
-Lọc dữ liệu
-GET /api/v1/movies?genre=Sci-Fi
+sẽ gây hiểu nhầm:
+
+đang tạo mới?
+hay update?
+không đúng semantic HTTP.
+Bonus lỗi tiềm ẩn
+
+Nếu không kiểm tra productId tồn tại:
+
+update sẽ lỗi logic
+có thể tạo dữ liệu sai
+hoặc update object không tồn tại
